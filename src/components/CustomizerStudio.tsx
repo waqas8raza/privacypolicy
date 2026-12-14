@@ -5,9 +5,11 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
   FileCode2,
   Mail,
   Plus,
+  Rocket,
   RotateCcw,
   ShieldCheck,
   Trash2,
@@ -75,6 +77,16 @@ export function CustomizerStudio({ initialConfig }: CustomizerStudioProps) {
     "privacy"
   );
   const [copiedJson, setCopiedJson] = useState(false);
+  const [customSlug, setCustomSlug] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
+  const [copiedLinkKey, setCopiedLinkKey] = useState<string | null>(null);
+  const [publishedLinks, setPublishedLinks] = useState<{
+    slug: string;
+    overview: string;
+    privacyPolicy: string;
+    contact: string;
+  } | null>(null);
 
   const jsonOutput = JSON.stringify(config, null, 2);
 
@@ -122,6 +134,57 @@ export function CustomizerStudio({ initialConfig }: CustomizerStudioProps) {
     setConfig(structuredClone(initialConfig));
     setLogoPreview(undefined);
     setUploadedFileName("");
+    setCustomSlug("");
+    setPublishError("");
+    setPublishedLinks(null);
+  }
+
+  async function handlePublish() {
+    setPublishing(true);
+    setPublishError("");
+    try {
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config,
+          slug: customSlug.trim() || undefined,
+          logoDataUrl: logoPreview,
+        }),
+      });
+      const data = (await res.json()) as {
+        slug?: string;
+        urls?: { overview: string; privacyPolicy: string; contact: string };
+        error?: string;
+      };
+      if (!res.ok || !data.urls || !data.slug) {
+        throw new Error(data.error || "Publishing failed.");
+      }
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      setPublishedLinks({
+        slug: data.slug,
+        overview: `${origin}${data.urls.overview}`,
+        privacyPolicy: `${origin}${data.urls.privacyPolicy}`,
+        contact: `${origin}${data.urls.contact}`,
+      });
+    } catch (err) {
+      setPublishError(
+        err instanceof Error ? err.message : "Could not publish pages."
+      );
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function copyLiveUrl(key: string, url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLinkKey(key);
+      setTimeout(() => setCopiedLinkKey(null), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
   }
 
   function addService(preset?: ThirdPartyService) {
@@ -140,55 +203,151 @@ export function CustomizerStudio({ initialConfig }: CustomizerStudioProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
       {/* Top Action Bar */}
-      <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Site Content &amp; Logo Customizer
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Enter your content, upload a logo preview, and fill in contact details. Download{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-800">
-              site.config.json
-            </code>{" "}
-            to update your deployed site.
-          </p>
+      <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">
+              Site Content &amp; Logo Customizer
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Add your content, logo, and contact details, then click{" "}
+              <strong>Publish Live Pages</strong> to get live Vercel URLs—or download{" "}
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-800">
+                site.config.json
+              </code>
+              .
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={customSlug}
+              onChange={(e) => setCustomSlug(e.target.value)}
+              placeholder="Optional URL slug (e.g. my-app)"
+              className="w-52 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={publishing}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+            >
+              <Rocket className="h-3.5 w-3.5" />
+              <span>{publishing ? "Publishing..." : "Publish Live Pages"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={resetAll}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset</span>
+            </button>
+            <button
+              type="button"
+              onClick={copyConfigJson}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              {copiedJson ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Copied JSON</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy JSON</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={downloadConfigJson}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download site.config.json</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={resetAll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
-          </button>
-          <button
-            type="button"
-            onClick={copyConfigJson}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            {copiedJson ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Copied JSON</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy JSON</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={downloadConfigJson}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download site.config.json</span>
-          </button>
-        </div>
+        {publishError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            {publishError}
+          </div>
+        )}
+
+        {publishedLinks && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <p className="text-xs font-semibold text-emerald-900 mb-3">
+              Live pages published! Copy or open your Vercel URLs below:
+            </p>
+            <div className="grid gap-2.5 md:grid-cols-3">
+              {(
+                [
+                  {
+                    key: "privacy",
+                    label: "Privacy Policy URL",
+                    url: publishedLinks.privacyPolicy,
+                  },
+                  {
+                    key: "contact",
+                    label: "Contact Us URL",
+                    url: publishedLinks.contact,
+                  },
+                  {
+                    key: "overview",
+                    label: "Overview Portal URL",
+                    url: publishedLinks.overview,
+                  },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-slate-500">
+                      {item.label}
+                    </p>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block truncate text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      {item.url}
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => copyLiveUrl(item.key, item.url)}
+                      className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      title="Copy URL"
+                    >
+                      {copiedLinkKey === item.key ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+                      title="Open live page"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[440px_1fr]">

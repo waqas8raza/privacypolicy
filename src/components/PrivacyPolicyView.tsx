@@ -19,12 +19,14 @@ interface PrivacyPolicyViewProps {
   config: SiteConfig;
   logoOverride?: string;
   showActions?: boolean;
+  basePath?: string;
 }
 
 export function PrivacyPolicyView({
   config,
   logoOverride,
   showActions = true,
+  basePath = "",
 }: PrivacyPolicyViewProps) {
   const [copiedMd, setCopiedMd] = useState(false);
   const sections = generatePolicySections(config);
@@ -143,7 +145,7 @@ export function PrivacyPolicyView({
             </nav>
             <div className="mt-4 border-t border-slate-100 pt-4">
               <Link
-                href="/contact"
+                href={`${basePath}/contact`}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Mail className="h-3.5 w-3.5" />

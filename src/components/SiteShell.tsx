@@ -10,6 +10,8 @@ interface SiteShellProps {
   logoOverride?: string;
   children: React.ReactNode;
   hideNavInPreview?: boolean;
+  basePath?: string;
+  isRootLayout?: boolean;
 }
 
 export function SiteShell({
@@ -17,16 +19,26 @@ export function SiteShell({
   logoOverride,
   children,
   hideNavInPreview = false,
+  basePath = "",
+  isRootLayout = false,
 }: SiteShellProps) {
   const pathname = usePathname();
+  if (isRootLayout && pathname?.startsWith("/p/")) {
+    return <>{children}</>;
+  }
+
   const logoSrc = logoOverride || config.brand.logoPath || "/logo.svg";
   const accent = config.brand.accentColor || "#2563eb";
   const currentYear = new Date().getFullYear();
 
+  const homeHref = basePath || "/";
+  const privacyHref = `${basePath}/privacy-policy`;
+  const contactHref = `${basePath}/contact`;
+
   const navItems = [
-    { href: "/", label: "Overview", icon: Home },
-    { href: "/privacy-policy", label: "Privacy Policy", icon: ShieldCheck },
-    { href: "/contact", label: "Contact Us", icon: Mail },
+    { href: homeHref, label: "Overview", icon: Home, exact: true },
+    { href: privacyHref, label: "Privacy Policy", icon: ShieldCheck, exact: false },
+    { href: contactHref, label: "Contact Us", icon: Mail, exact: false },
   ];
 
   return (
@@ -38,7 +50,7 @@ export function SiteShell({
         <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
-              href="/"
+              href={homeHref}
               className="flex items-center gap-3 min-w-0 group"
             >
               <img
@@ -58,10 +70,9 @@ export function SiteShell({
 
             <nav className="flex items-center gap-1 sm:gap-2">
               {navItems.map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname?.startsWith(item.href);
+                const isActive = item.exact
+                  ? pathname === item.href
+                  : pathname?.startsWith(item.href);
                 const Icon = item.icon;
                 return (
                   <Link
@@ -112,10 +123,10 @@ export function SiteShell({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/privacy-policy" className="hover:text-slate-900">
+            <Link href={privacyHref} className="hover:text-slate-900">
               Privacy Policy
             </Link>
-            <Link href="/contact" className="hover:text-slate-900">
+            <Link href={contactHref} className="hover:text-slate-900">
               Contact Us
             </Link>
             {config.contact.email && (

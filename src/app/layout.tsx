@@ -22,7 +22,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <SiteShell config={defaultSiteConfig}>{children}</SiteShell>
+        <SiteShell config={defaultSiteConfig} isRootLayout>
+          {children}
+        </SiteShell>
       </body>
     </html>
   );

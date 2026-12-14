@@ -13,7 +13,8 @@ A config-driven **Next.js + Tailwind CSS** project built for effortless deployme
 - `/` — Brand overview & quick links
 - `/privacy-policy` (and `/privacy`) — Generated Privacy Policy with Table of Contents, Copy Markdown, and Print/PDF
 - `/contact` (and `/contact-us`) — Contact Us page with one-click email copy, direct contact details, social links, and contact form
-- `/customize` — Interactive editor with live preview and `site.config.json` export
+- `/customize` — Interactive editor with live preview, `site.config.json` export, and **Publish Live Pages** (backed by Vercel Blob)
+- `/p/[slug]`, `/p/[slug]/privacy-policy`, `/p/[slug]/contact` — Live hosted URLs for each published site configuration
 
 ## Local Development
 
