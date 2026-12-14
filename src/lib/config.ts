@@ -41,6 +41,8 @@ export interface SiteConfig {
     };
   };
   privacy: {
+    mode?: "custom" | "guided";
+    rawPolicyContent?: string;
     introContent: string[];
     appType: string;
     jurisdiction: string;
@@ -82,4 +84,10 @@ export function formatReadableDate(dateStr?: string): string {
 
 export function getPrivacyContactEmail(config: SiteConfig): string {
   return config.contact.privacyEmail?.trim() || config.contact.email.trim();
+}
+
+export function isCustomPolicyMode(config: SiteConfig): boolean {
+  if (config.privacy.mode === "guided") return false;
+  if (config.privacy.mode === "custom") return true;
+  return Boolean(config.privacy.rawPolicyContent?.trim());
 }

@@ -12,8 +12,16 @@ import {
   Printer,
   ShieldCheck,
 } from "lucide-react";
-import { SiteConfig, formatReadableDate } from "@/lib/config";
-import { generatePolicySections, policyToMarkdown } from "@/lib/policy-generator";
+import {
+  SiteConfig,
+  formatReadableDate,
+  isCustomPolicyMode,
+} from "@/lib/config";
+import {
+  generatePolicySections,
+  parseCustomPolicyBlocks,
+  policyToMarkdown,
+} from "@/lib/policy-generator";
 
 interface PrivacyPolicyViewProps {
   config: SiteConfig;
@@ -29,7 +37,12 @@ export function PrivacyPolicyView({
   basePath = "",
 }: PrivacyPolicyViewProps) {
   const [copiedMd, setCopiedMd] = useState(false);
-  const sections = generatePolicySections(config);
+  const customMode = isCustomPolicyMode(config);
+  const customBlocks = customMode
+    ? parseCustomPolicyBlocks(config.privacy.rawPolicyContent || "")
+    : [];
+  const sections = customMode ? [] : generatePolicySections(config);
+
   const logoSrc = logoOverride || config.brand.logoPath || "/logo.svg";
   const accent = config.brand.accentColor || "#2563eb";
 
@@ -63,7 +76,10 @@ export function PrivacyPolicyView({
                 Privacy Policy for {config.brand.appName}
               </h1>
               <p className="mt-1.5 text-sm text-slate-600">
-                Published by <span className="font-medium text-slate-800">{config.brand.companyName}</span>
+                Published by{" "}
+                <span className="font-medium text-slate-800">
+                  {config.brand.companyName}
+                </span>
                 {config.privacy.appType ? ` · ${config.privacy.appType}` : ""}
               </p>
             </div>
@@ -79,12 +95,12 @@ export function PrivacyPolicyView({
                 {copiedMd ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>Copied Markdown</span>
+                    <span>Copied Text</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>Copy Markdown</span>
+                    <span>Copy Policy</span>
                   </>
                 )}
               </button>
@@ -102,125 +118,201 @@ export function PrivacyPolicyView({
         </div>
 
         <div className="mt-6 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
-          <div className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>
-              Effective: <strong className="text-slate-700">{formatReadableDate(config.brand.effectiveDate)}</strong>
-            </span>
-          </div>
-          <div className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>
-              Last Updated: <strong className="text-slate-700">{formatReadableDate(config.brand.lastUpdated)}</strong>
-            </span>
-          </div>
-          {config.privacy.jurisdiction && (
+          {config.brand.effectiveDate && (
+            <div className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5" />
+              <span>
+                Effective:{" "}
+                <strong className="text-slate-700">
+                  {formatReadableDate(config.brand.effectiveDate)}
+                </strong>
+              </span>
+            </div>
+          )}
+          {config.brand.lastUpdated && (
+            <div className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5" />
+              <span>
+                Last Updated:{" "}
+                <strong className="text-slate-700">
+                  {formatReadableDate(config.brand.lastUpdated)}
+                </strong>
+              </span>
+            </div>
+          )}
+          {!customMode && config.privacy.jurisdiction && (
             <div className="inline-flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5" />
               <span>
-                Jurisdiction: <strong className="text-slate-700">{config.privacy.jurisdiction}</strong>
+                Jurisdiction:{" "}
+                <strong className="text-slate-700">
+                  {config.privacy.jurisdiction}
+                </strong>
               </span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Body + Table of Contents */}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
-        <aside className="no-print hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-              Contents
-            </p>
-            <nav className="space-y-1">
-              {sections.map((sec) => (
-                <a
-                  key={sec.id}
-                  href={`#${sec.id}`}
-                  className="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                >
-                  {sec.title}
-                </a>
-              ))}
-            </nav>
-            <div className="mt-4 border-t border-slate-100 pt-4">
-              <Link
-                href={`${basePath}/contact`}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                <span>Questions? Contact Us</span>
-              </Link>
-            </div>
-          </div>
-        </aside>
-
-        <article className="space-y-6">
-          {sections.map((sec) => (
-            <section
-              key={sec.id}
-              id={sec.id}
-              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
-            >
-              <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
-                {sec.title}
-              </h2>
-
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
-                {sec.paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </div>
-
-              {sec.bullets && sec.bullets.length > 0 && (
-                <ul className="mt-4 space-y-2 text-sm text-slate-600 sm:text-[15px]">
-                  {sec.bullets.map((bullet, idx) => {
-                    const colonIdx = bullet.indexOf(":");
-                    const hasPrefix = colonIdx > 0 && colonIdx < 42;
-                    return (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <span
-                          className="mt-2 h-1.5 w-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: accent }}
-                        />
-                        <span>
-                          {hasPrefix ? (
-                            <>
-                              <strong className="font-medium text-slate-800">
-                                {bullet.slice(0, colonIdx + 1)}
-                              </strong>
-                              {bullet.slice(colonIdx + 1)}
-                            </>
-                          ) : (
-                            bullet
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              {sec.links && sec.links.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2 pt-2">
-                  {sec.links.map((link, idx) => (
-                    <a
+      {/* Single-Section Exact User Policy Mode */}
+      {customMode ? (
+        <article className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          {customBlocks.length > 0 ? (
+            <div className="space-y-4 text-sm leading-relaxed text-slate-700 sm:text-[15px]">
+              {customBlocks.map((block, idx) => {
+                if (block.type === "heading") {
+                  return (
+                    <h2
                       key={idx}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="pt-3 text-lg font-semibold text-slate-900 sm:text-xl first:pt-0"
                     >
-                      <span>{link.label}</span>
-                      <ExternalLink className="h-3 w-3 text-slate-400" />
-                    </a>
+                      {block.text}
+                    </h2>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={idx} className="space-y-2">
+                      {block.items.map((item, itemIdx) => (
+                        <li key={itemIdx} className="flex items-start gap-2.5">
+                          <span
+                            className="mt-2 h-1.5 w-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: accent }}
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                }
+                return (
+                  <p key={idx} className="whitespace-pre-line">
+                    {block.text}
+                  </p>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">
+              No privacy policy content has been added yet.
+            </p>
+          )}
+
+          <div className="no-print mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 text-xs text-slate-500">
+            <span>
+              Questions about this Privacy Policy? Contact{" "}
+              <strong className="text-slate-700">
+                {config.brand.companyName}
+              </strong>
+              .
+            </span>
+            <Link
+              href={`${basePath}/contact`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Contact Us</span>
+            </Link>
+          </div>
+        </article>
+      ) : (
+        /* Guided Multi-Section Mode */
+        <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
+          <aside className="no-print hidden lg:block">
+            <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                Contents
+              </p>
+              <nav className="space-y-1">
+                {sections.map((sec) => (
+                  <a
+                    key={sec.id}
+                    href={`#${sec.id}`}
+                    className="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                  >
+                    {sec.title}
+                  </a>
+                ))}
+              </nav>
+              <div className="mt-4 border-t border-slate-100 pt-4">
+                <Link
+                  href={`${basePath}/contact`}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Questions? Contact Us</span>
+                </Link>
+              </div>
+            </div>
+          </aside>
+
+          <article className="space-y-6">
+            {sections.map((sec) => (
+              <section
+                key={sec.id}
+                id={sec.id}
+                className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7"
+              >
+                <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
+                  {sec.title}
+                </h2>
+
+                <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                  {sec.paragraphs.map((p, idx) => (
+                    <p key={idx}>{p}</p>
                   ))}
                 </div>
-              )}
-            </section>
-          ))}
-        </article>
-      </div>
+
+                {sec.bullets && sec.bullets.length > 0 && (
+                  <ul className="mt-4 space-y-2 text-sm text-slate-600 sm:text-[15px]">
+                    {sec.bullets.map((bullet, idx) => {
+                      const colonIdx = bullet.indexOf(":");
+                      const hasPrefix = colonIdx > 0 && colonIdx < 42;
+                      return (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span
+                            className="mt-2 h-1.5 w-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: accent }}
+                          />
+                          <span>
+                            {hasPrefix ? (
+                              <>
+                                <strong className="font-medium text-slate-800">
+                                  {bullet.slice(0, colonIdx + 1)}
+                                </strong>
+                                {bullet.slice(colonIdx + 1)}
+                              </>
+                            ) : (
+                              bullet
+                            )}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {sec.links && sec.links.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2 pt-2">
+                    {sec.links.map((link, idx) => (
+                      <a
+                        key={idx}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                      >
+                        <span>{link.label}</span>
+                        <ExternalLink className="h-3 w-3 text-slate-400" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ))}
+          </article>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import crypto from "crypto";
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { SiteConfig } from "./config";
 
 const LOCAL_DIR = path.join(process.cwd(), ".data", "published");
@@ -15,6 +15,15 @@ const ALLOWED_IMAGE_MIME: Record<string, string> = {
   "image/gif": "gif",
   "image/x-icon": "ico",
 };
+
+export interface PublishedSiteSummary {
+  slug: string;
+  appName: string;
+  companyName: string;
+  logoPath: string;
+  lastUpdated: string;
+  uploadedAt: string;
+}
 
 export function sanitizeSlug(input: string, fallbackAppName: string): string {
   const baseSource = input.trim() || fallbackAppName.trim() || "app";
@@ -30,6 +39,12 @@ export function sanitizeSlug(input: string, fallbackAppName: string): string {
 
   const suffix = crypto.randomBytes(3).toString("hex");
   return `${cleaned || "site"}-${suffix}`;
+}
+
+function normalizeSafeSlug(slug: string): string | null {
+  const safeSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, "");
+  if (!safeSlug || safeSlug !== slug) return null;
+  return safeSlug;
 }
 
 function parseLogoDataUrl(
@@ -109,8 +124,8 @@ export async function savePublishedSite(params: {
 }
 
 export async function getPublishedSite(slug: string): Promise<SiteConfig | null> {
-  const safeSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, "");
-  if (!safeSlug || safeSlug !== slug) return null;
+  const safeSlug = normalizeSafeSlug(slug);
+  if (!safeSlug) return null;
 
   if (isBlobConfigured()) {
     try {
@@ -136,5 +151,100 @@ export async function getPublishedSite(slug: string): Promise<SiteConfig | null>
     return JSON.parse(raw) as SiteConfig;
   } catch {
     return null;
+  }
+}
+
+export async function listPublishedSites(): Promise<PublishedSiteSummary[]> {
+  if (isBlobConfigured()) {
+    const { blobs } = await list({ prefix: "sites/", limit: 100 });
+    const jsonBlobs = blobs
+      .filter((b) => b.pathname.startsWith("sites/") && b.pathname.endsWith(".json"))
+      .sort(
+        (a, b) =>
+          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+      );
+
+    const summaries = await Promise.all(
+      jsonBlobs.map(async (blob): Promise<PublishedSiteSummary | null> => {
+        const slug = blob.pathname.slice("sites/".length, -".json".length);
+        const site = await getPublishedSite(slug);
+        if (!site) return null;
+        return {
+          slug,
+          appName: site.brand.appName,
+          companyName: site.brand.companyName,
+          logoPath: site.brand.logoPath || "/logo.svg",
+          lastUpdated: site.brand.lastUpdated || "",
+          uploadedAt: new Date(blob.uploadedAt).toISOString(),
+        };
+      })
+    );
+
+    return summaries.filter((item): item is PublishedSiteSummary => item !== null);
+  }
+
+  try {
+    const entries = await fs.readdir(LOCAL_DIR, { withFileTypes: true });
+    const files = entries.filter((e) => e.isFile() && e.name.endsWith(".json"));
+    const summaries = await Promise.all(
+      files.map(async (file): Promise<PublishedSiteSummary | null> => {
+        const slug = file.name.slice(0, -".json".length);
+        const fullPath = path.join(LOCAL_DIR, file.name);
+        try {
+          const [raw, stat] = await Promise.all([
+            fs.readFile(fullPath, "utf-8"),
+            fs.stat(fullPath),
+          ]);
+          const site = JSON.parse(raw) as SiteConfig;
+          return {
+            slug,
+            appName: site.brand.appName,
+            companyName: site.brand.companyName,
+            logoPath: site.brand.logoPath || "/logo.svg",
+            lastUpdated: site.brand.lastUpdated || "",
+            uploadedAt: stat.mtime.toISOString(),
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    return summaries
+      .filter((item): item is PublishedSiteSummary => item !== null)
+      .sort(
+        (a, b) =>
+          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+      );
+  } catch {
+    return [];
+  }
+}
+
+export async function deletePublishedSite(slug: string): Promise<boolean> {
+  const safeSlug = normalizeSafeSlug(slug);
+  if (!safeSlug) return false;
+
+  if (isBlobConfigured()) {
+    const existing = await getPublishedSite(safeSlug);
+    if (!existing) return false;
+
+    const { blobs: logoBlobs } = await list({
+      prefix: `logos/${safeSlug}-`,
+      limit: 100,
+    });
+    const targets = [
+      `sites/${safeSlug}.json`,
+      ...logoBlobs.map((b) => b.url),
+    ];
+    await del(targets);
+    return true;
+  }
+
+  try {
+    await fs.unlink(path.join(LOCAL_DIR, `${safeSlug}.json`));
+    return true;
+  } catch {
+    return false;
   }
 }

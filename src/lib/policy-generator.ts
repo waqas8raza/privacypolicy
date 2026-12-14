@@ -2,7 +2,69 @@ import {
   SiteConfig,
   formatReadableDate,
   getPrivacyContactEmail,
+  isCustomPolicyMode,
 } from "./config";
+
+export type CustomPolicyBlock =
+  | { type: "heading"; text: string }
+  | { type: "paragraph"; text: string }
+  | { type: "list"; items: string[] };
+
+export function parseCustomPolicyBlocks(rawText: string): CustomPolicyBlock[] {
+  const normalized = rawText.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return [];
+
+  const chunks = normalized.split(/\n{2,}/);
+  const blocks: CustomPolicyBlock[] = [];
+
+  for (const chunk of chunks) {
+    const lines = chunk
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .filter((line) => line.trim().length > 0);
+    if (lines.length === 0) continue;
+
+    let currentPara: string[] = [];
+    let currentList: string[] = [];
+
+    const flushPara = () => {
+      if (currentPara.length > 0) {
+        blocks.push({ type: "paragraph", text: currentPara.join("\n") });
+        currentPara = [];
+      }
+    };
+
+    const flushList = () => {
+      if (currentList.length > 0) {
+        blocks.push({ type: "list", items: currentList });
+        currentList = [];
+      }
+    };
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+
+      if (headingMatch) {
+        flushPara();
+        flushList();
+        blocks.push({ type: "heading", text: headingMatch[1].trim() });
+      } else if (bulletMatch) {
+        flushPara();
+        currentList.push(bulletMatch[1].trim());
+      } else {
+        flushList();
+        currentPara.push(trimmed);
+      }
+    }
+
+    flushPara();
+    flushList();
+  }
+
+  return blocks;
+}
 
 export interface PolicyLink {
   label: string;
@@ -245,6 +307,19 @@ export function generatePolicySections(config: SiteConfig): PolicySection[] {
 }
 
 export function policyToMarkdown(config: SiteConfig): string {
+  if (isCustomPolicyMode(config)) {
+    const raw = config.privacy.rawPolicyContent?.trim() ?? "";
+    return [
+      `# Privacy Policy for ${config.brand.appName}`,
+      "",
+      `**Company:** ${config.brand.companyName}  `,
+      `**Effective Date:** ${formatReadableDate(config.brand.effectiveDate)}  `,
+      `**Last Updated:** ${formatReadableDate(config.brand.lastUpdated)}`,
+      "",
+      raw,
+    ].join("\n");
+  }
+
   const sections = generatePolicySections(config);
   const lines: string[] = [
     `# Privacy Policy for ${config.brand.appName}`,

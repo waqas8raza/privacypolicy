@@ -28,6 +28,8 @@
     }
   },
   "privacy": {
+    "mode": "custom",
+    "rawPolicyContent": "We respect your privacy and are committed to protecting your personal information.\n\nThis Privacy Policy explains what information Acme App collects, how we use it, and how you can contact Acme Technologies regarding your data.\n\n## Information We Collect\n- Information you voluntarily provide when contacting support (such as your name and email address)\n- Basic technical and crash diagnostics needed to keep the app reliable\n\n## How We Use Information\nWe use this information solely to operate, maintain, and improve Acme App and to respond to your support requests. We do not sell your personal information to third parties.\n\n## Data Deletion & Contact\nYou may request access to or deletion of your data at any time by contacting us at privacy@example.com or visiting our Contact Us page.",
     "introContent": [
       "We respect your privacy and are committed to protecting the personal information you share with us when using our application and related services.",
       "This Privacy Policy explains what data we collect, how we use it, the third-party services involved, and the choices and rights available to you."
