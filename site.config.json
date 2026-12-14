@@ -1,0 +1,84 @@
+{
+  "brand": {
+    "appName": "Acme App",
+    "companyName": "Acme Technologies",
+    "tagline": "Simple, private, and reliable software built with care.",
+    "description": "Welcome to our official legal and support portal. Here you can review how we handle your data and reach our team anytime.",
+    "logoPath": "/logo.svg",
+    "accentColor": "#2563eb",
+    "websiteUrl": "https://example.com",
+    "effectiveDate": "2026-01-01",
+    "lastUpdated": "2026-12-14",
+    "showCustomizerLink": true
+  },
+  "contact": {
+    "email": "support@example.com",
+    "privacyEmail": "privacy@example.com",
+    "phone": "+1 (555) 010-2040",
+    "address": "123 Market Street, Suite 400, San Francisco, CA 94105",
+    "businessHours": "Monday – Friday, 9:00 AM – 6:00 PM (UTC-5)",
+    "responseTime": "Within 24–48 business hours",
+    "formEndpoint": "",
+    "socialLinks": {
+      "website": "https://example.com",
+      "twitter": "",
+      "github": "",
+      "linkedin": "",
+      "instagram": ""
+    }
+  },
+  "privacy": {
+    "introContent": [
+      "We respect your privacy and are committed to protecting the personal information you share with us when using our application and related services.",
+      "This Privacy Policy explains what data we collect, how we use it, the third-party services involved, and the choices and rights available to you."
+    ],
+    "appType": "Mobile & Web Application",
+    "jurisdiction": "United States",
+    "minimumAge": 13,
+    "dataCollected": {
+      "personalInfo": true,
+      "deviceInfo": true,
+      "usageAnalytics": true,
+      "locationData": false,
+      "cameraOrPhotos": false,
+      "crashLogs": true,
+      "cookies": true,
+      "customItems": [
+        "Information you voluntarily provide when contacting our support team"
+      ]
+    },
+    "purposes": [
+      "Provide, operate, and maintain our application features",
+      "Improve app performance, reliability, and user experience",
+      "Respond to customer support inquiries and feedback",
+      "Monitor crashes, diagnose bugs, and prevent abuse or fraud",
+      "Comply with applicable legal obligations"
+    ],
+    "thirdPartyServices": [
+      {
+        "name": "Google Play Services",
+        "purpose": "Core Android distribution, app integrity, and system compatibility",
+        "privacyUrl": "https://policies.google.com/privacy"
+      },
+      {
+        "name": "Firebase Crashlytics",
+        "purpose": "Anonymous crash diagnostics and stability reporting",
+        "privacyUrl": "https://firebase.google.com/support/privacy"
+      }
+    ],
+    "userRights": {
+      "gdpr": true,
+      "ccpa": true,
+      "dataRetention": "We retain personal information only for as long as necessary to fulfill the purposes outlined in this policy, unless a longer retention period is required by law.",
+      "dataDeletionInstructions": "You may request deletion of your account or any personal data we hold by emailing us at the privacy contact address listed below. We verify and process deletion requests within 30 days."
+    },
+    "customSections": [
+      {
+        "title": "Security of Your Data",
+        "content": [
+          "We implement industry-standard technical and organizational safeguards, including encrypted HTTPS transport, to protect your information against unauthorized access, alteration, or disclosure."
+        ]
+      }
+    ]
+  }
+}
